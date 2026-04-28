@@ -1,0 +1,87 @@
+---
+title: "Lab 2"
+author: "Emma Johnson"
+date: "4/2/2026"
+output: pdf_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+# 1)
+
+```{r num1}
+set.seed(5)
+n <- 50
+m <- 10000
+alpha <- 0.05
+
+UCL <- LCL <- numeric(m)
+
+for (j in 1:m) {
+  x <- c(rnorm(0.8*n, mean = 0, sd = 1), # first 80% from N(0,1)
+         rnorm(0.2*n, mean = 0, sd = 10)) # last 20%  from N(0,100)
+  xbar <- mean(x)
+  s <- sd(x)
+  UCL[j] <- xbar + qt(1-alpha/2, df = n-1)*s/sqrt(n)
+  LCL[j] <- xbar - qt(1-alpha/2, df = n-1)*s/sqrt(n)
+}
+
+# Estimated CI:
+c(mean(LCL), mean(UCL))
+
+# Estimated confidence level:
+mean(LCL <= 0 & 0 <= UCL)
+```
+
+The estimated confidence level of an interval for the population mean of a contaminated normal distribution with 80% of the sample from $N(0,1)$ and the other 20% from $N(0, 100)$ is approximately $95.84$%. This estimate is actually above the proposed theoretical $95$% confidence level, suggesting that the sample standard deviation $s$ is actually rather low. I would've expected it to be higher because of the large variance given by the $N(0, 100)$ component, which increases the chance of outliers. On the other hand, symmetry suggests that outliers will be equally present on both sides of the center (i.e. mean) of the distribution, thus, evening out and staying centered around a mean of zero. The variance may go up (as compared to a fully $N(0,1)$ generated sample), but the mean stays at the center, $\mu = 0$. Also, a sample of size $n = 50$ yields 10 points from the $N(0, 100)$ component, but increasing the sample size could modify the confidence level estimate. 
+
+# 2)
+
+## a)
+
+```{r num2 a}
+set.seed(5)
+n <- 20
+alpha<- 0.05
+
+m <- 10000
+p <- numeric(m)
+for (j in 1:m) {
+  x <- rgamma(n, shape = 2, scale = 4)
+  y <- rgamma(n, shape = 2, scale = 4)
+  ttest <- t.test(x = x, y = y, alternative = "two.sided")
+  p[j] <- ttest$p.value
+}
+
+p.hat1 <- mean(p < alpha)
+se.hat1 <- sqrt(p.hat1 * (1-p.hat1) / m)
+c(p.hat1, se.hat1)
+```
+
+For a t-test of two samples both generated from $Gamma(\alpha = 2, \beta = 4)$ for the hypothesis of $H_0 : \mu_1 = \mu_2$ vs. $H_1 : \mu_1 \neq \mu_2$, the estimate of the true probability of a Type I Error is given by $\hat p_1 = 0.0493$ with a standard error of $0.002164937$. This is a nice result reflecting the fact that the two samples are skewed in the same direction.
+
+
+## b)
+
+```{r num2 b}
+set.seed(5)
+n <- 20
+alpha<- 0.05
+
+m <- 10000
+p <- numeric(m)
+for (j in 1:m) {
+  x <- rgamma(n, shape = 1, scale = 8)
+  y <- rgamma(n, shape = 8, scale = 1)
+  ttest <- t.test(x = x, y = y, alternative = "two.sided")
+  p[j] <- ttest$p.value
+}
+
+p.hat2 <- mean(p < alpha)
+se.hat2 <- sqrt(p.hat2 * (1-p.hat2) / m)
+c(p.hat2, se.hat2)
+```
+
+The two samples in this simulation are generated from $Gamma(\alpha = 1, \beta = 8)$ and $Gamma(\alpha = 8, \beta = 1)$ and the estimate of the true probability of a Type I Error (under the same t-test/hypothesis as in part *a*) is $\hat p_2 = 0.072$ with a standard error of $0.002584879$. A likely reason the $p$-value generated in part *b* is worse is because the two gamma distributions are not skewed in the same direction.

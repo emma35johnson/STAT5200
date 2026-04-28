@@ -1,0 +1,288 @@
+---
+title: "HW 3"
+author: "Emma Johnson"
+date: "3/20/26"
+output: pdf_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+# 1) 
+
+We want to estimate $\theta = \int_{0}^{\pi/3} \sin t \ dt$ by a simple Monte Carlo estimator using i.i.d. $X_1 , X_2, \ldots , X_m \sim \text{UNIF}(0, \pi  /3)$ with pdf $f(x) = \frac{1}{\pi /3 - 0} = \frac{3}{\pi}$. First, we must derive the estimator, $\hat \theta$ as follows:
+
+\begin{align*}
+\theta &= \int_{0}^{\pi/3} \sin t \ dt \\
+&= (\pi /3 - 0) \int_{0}^{\pi/3} \sin t \ (\frac{1}{\pi /3 - 0}) \ dt \\
+&= \frac{\pi}{3} \int_{0}^{\pi/3} \sin t \ (\frac{3}{\pi}) \ dt \\
+&= \frac{\pi}{3} \int_{0}^{\pi/3} g(t) \, f(t) \ dt \\
+&= \frac{\pi}{3} E[g(X)] \\
+\\
+\implies \hat \theta &=  \frac{\pi}{3} \ ( \frac{1}{m}\sum_{i=1}^{m} \sin(x_i) \, )
+\end{align*}
+
+Using this formulation for $\hat \theta$, the R code becomes:
+
+```{r simple MC}
+set.seed(5)
+m <- 1000
+x <- runif(m, min = 0, max = pi/3)
+theta.hat <- (pi/3) * mean(sin(x))
+theta.hat # actual is 0.5
+```
+
+My estimate is close to the actual value of the integral: $\hat \theta = 0.5007891 \approx 0.5 = \int_{0}^{\pi/3} \sin t \ dt$.
+
+# 2) 
+
+Let us now derive the variance of our estimator $\hat \theta$:
+
+
+\begin{align*}
+Var(\hat \theta) &= Var[ \, \frac{\pi}{3} \ ( \frac{1}{m}\sum_{i=1}^{m} \sin(X_i) \, ) \,] \\
+&= \frac{\pi^2}{9m^2} \sum_{i=1}^{m} Var[\sin(X_i) ] \\
+&= \frac{\pi^2}{9m^2} \ (m) \ Var[\sin(X) ] \\
+&= \frac{\pi^2}{9m} \, Var[\sin(X) ] \\
+\end{align*}
+
+
+Where $Var[\sin(X) ]$ is found by:
+
+
+\begin{align*}
+Var[\sin(X) ] &= E[\sin^2(X)] - (E[\sin(X)])^2\\
+&= \int_{0}^{\pi/3} \sin^2(x) f(x) \ dx - (\int_{0}^{\pi/3} \sin(x) f(x) \ dx \,)^2\\
+&= \int_{0}^{\pi/3} \sin^2(x) (\frac{3}{\pi}) \ dx - (\int_{0}^{\pi/3} \sin(x) (\frac{3}{\pi}) \ dx \,)^2\\
+&= (\frac{3}{\pi} (\frac{1}{2}x - \frac{1}{4} \sin (2x)/_0^{\,\pi/3}\,)) - (-\frac{3}{\pi}\cos x /_0^{\,\pi/3}\,)^2\\
+&= (\frac{3}{\pi} (\frac{\pi}{6} - \frac{\sqrt{3}}{8})) - (-\frac{3}{\pi}(-\frac{1}{2}))^2\\
+&= (\frac{1}{2} - \frac{3\sqrt{3}}{8\pi}) - \frac{9}{4\pi^2}\\
+&= \frac{4\pi^2 - 3\pi\sqrt{3} - 18}{8\pi^2}
+\end{align*}
+
+
+Therefore,
+
+
+\begin{align*}
+Var(\hat \theta) &= \frac{\pi^2}{9m} \, Var[\sin(X) ] \\
+&= \frac{\pi^2}{9m} \, (\frac{4\pi^2 - 3\pi\sqrt{3} - 18}{8\pi^2}) \\
+&= \frac{4\pi^2 - 3\pi\sqrt{3} - 18}{72m} \\
+&\approx \frac{0.07158644}{m}
+\end{align*}
+
+
+Now, to estimate $Var(\hat \theta)$ numerically using $n = 10^6$ values of a simple Monte Carlo estimate:
+
+```{r thetas}
+set.seed(5)
+n <- 1e+06
+m <- 1000
+thetas <- numeric(n)
+
+for (i in 1:n) {
+  x <- runif(m, min = 0, max = pi/3)
+  thetas[i] <- (pi/3) * mean(sin(x))
+}
+
+var(thetas)
+```
+
+Note that with $m = 1000$, the analytic estimate for $Var(\hat \theta) = \frac{0.07158644}{1000} \approx 7.158644 \times 10^{-5}$, which is very close to the numeric approximation using the above code, where $Var(\hat \theta) \approx 7.148834 \times 10^{-5}$. 
+
+
+# 3) 
+
+## Simple Monte Carlo
+
+Next let's estimate $\theta = \int_{0}^{0.5} e^{-x} \ dx$ by a simple Monte Carlo estimator using i.i.d. $X_1 , X_2, \ldots , X_m \sim \text{UNIF}(0, 0.5)$ with pdf $f(x) = \frac{1}{0.5 - 0} = 2$. First, we must derive the estimator, $\hat \theta$ as follows:
+
+
+\begin{align*}
+\theta &= \int_{0}^{0.5} e^{-x} \ dx \\
+&= (0.5) \int_{0}^{0.5} e^{-x} \ (2) \ dx \\
+&= (0.5) \int_{0}^{0.5} g(x) \, f(x) \ dx \\
+&= (0.5) \, E[g(x)] \\
+\\
+\implies \hat \theta &=  0.5 \ ( \frac{1}{m}\sum_{i=1}^{m} e^{-x_i} \, )
+\end{align*}
+
+
+Using this formulation for $\hat \theta$, the R code becomes:
+
+```{r simple MC 2}
+set.seed(5)
+m <- 1000
+x <- runif(m, min = 0, max = 0.5)
+theta.hat <- 0.5 * mean(exp(-x))
+theta.hat # actual is approx 0.3934693
+```
+
+My estimate is close to the actual value of the integral: $\hat \theta = 0.3932779 \approx 0.3934693 = 1-e^{-1/2} =\int_{0}^{0.5} e^{-x} \ dx$.
+
+As for the variance, this can be found by:
+
+
+\begin{align*}
+Var(\hat \theta) &= Var[ \, 0.5 \ ( \frac{1}{m}\sum_{i=1}^{m} e^{-X_i} \, ) \,] \\
+&= \frac{1}{4m^2} \sum_{i=1}^{m} Var[e^{-X_i} ] \\
+&= \frac{1}{4m^2} \ (m) \ Var[e^{-X} ] \\
+&= \frac{1}{4m} \, Var[e^{-X} ] 
+\end{align*}
+
+
+Where $Var[e^{-X}]$ is computed as:
+
+
+\begin{align*}
+Var[e^{-X}] &= E[e^{-2X}] - (E[e^{-X}])^2\\
+&= \int_{0}^{0.5} 2e^{-2x} \ dx - (\int_{0}^{0.5} 2e^{-x} \ dx \,)^2\\
+&= (-e^{-2x}/_0^{\,0.5}\,) - (-2e^{-x}/_0^{\,0.5}\,)^2\\
+&= (1-e^{-1}) - (2-2e^{-0.5})^2\\
+&= (1-e^{-1}) - (4-8e^{-0.5}+4e^{-0.25})\\
+&= -3-e^{-1} + 8e^{-0.5}-4e^{-0.25}\\
+&\approx 0.01284807
+\end{align*}
+
+
+So, $Var(\hat \theta) \approx \frac{0.01284807}{4m} = \frac{0.003212018}{m}$. With $m = 1000$, $Var(\hat \theta) \approx 3.212018 \times 10^{-6}$. 
+
+## Hit or Miss
+
+Now, let's try another Monte Carlo estimate using the hit or miss approach. Let this estimator be $\hat {\theta^*}$ sampled from the Exp(1) distribution. For $X_1, X_2, \ldots, X_m \sim f(x) = e^{-x}$ bounded by $0<x<0.5$, let $\hat {\theta^*} = \frac{1}{m} \sum_{i = 1}^m \,I(X_i < 0.5)$.
+
+```{r hit or miss exp}
+set.seed(5)
+m <- 1000
+x <- rexp(m)
+p <- mean(x < 0.5)
+p
+```
+So, $\hat {\theta^*} = 0.4$ is very close to the actual value of the integral and off by only $0.0065$. The previous estimate, $\hat \theta = 0.3932779$, was only off by less than $0.0002$.
+
+To find the variance of $\hat {\theta^*}$, let $p = P(X \leq 0.5) = 1 - e^{-0.5}$. Then, $Var(\hat {\theta^*}) = \frac{p \, (1 - p)}{m} = \frac{1 - e^{-0.5} \, (e^{-0.5})}{1000} \approx 0.0002386512$
+
+
+## Comparing Variances
+
+$Var(\hat \theta) \approx 3.212018 \times 10^{-6}$ is much smaller than $Var(\hat {\theta^*}) \approx 2.211 \times 10^{-4}$. This is because the simple Monte Carlo approach uses more information per sample than the hit-or-miss approach. More specifically, the hit-or-miss approach treats samples as binary (success/failure) information, whereas the simple Monte Carlo approach uses actual exact function values, resulting in a smoother estimate, less noise, and a smaller variance. 
+
+
+# 4) 
+
+## Antithetic Variate Approach
+
+Suppose we want to use the antithetic variate approach to estimate $\theta = \int_{0}^{1} e^x \ dx$. 
+
+Let $U\sim \text{UNIF}(0,1)$.
+First, I will compute $Cov(e^U , e^{1-U})$ in order to later compute $Var(e^U + e^{1-U})$.
+
+
+\begin{align*}
+Cov(e^U , e^{1-U}) &= E[e^U e^{1-U}] - E[e^U]\, E[e^{1-U}] \\
+&= E[e] - (\int_{0}^{1} e^u \ du)(\int_{0}^{1} e^{1-u} \ du) \\
+&= e - (e-1)(e-1) \\
+&= -e^2 + 3e - 1 \\
+&\approx -0.2342106
+\end{align*}
+
+
+Note that since $U\sim \text{UNIF}(0,1)$, $E[e^U] = E[e^{1-U}]$ over $(0,1)$. 
+
+Next, to find $Var(e^U + e^{1-U}) = Var(e^U) + Var(e^{1-U}) + 2 \, Cov(e^U , e^{1-U})$, we first need to find $Var(e^U)$ and $Var(e^{1-U})$. Similar to the observation of $E[e^U] = E[e^{1-U}]$, we will also use the fact that $Var(e^U) = Var(e^{1-U})$ over $(0,1)$. 
+
+
+\begin{align*}
+Var(e^U) &= E[e^{2U}] - (E[e^U])^2 \\
+&= (\int_{0}^{1} e^{2u} \ du) - (\int_{0}^{1} e^{u} \ du)^2 \\
+&= (\frac{1}{2} e^{2u} /_0^1) - (e^{u} /_0^1)^2 \\
+&= \frac{1}{2}(e^2 - 1) - (e - 1)^2 \\
+&= -\frac{1}{2}e^2 + 2e - \frac{3}{2} \\
+&\approx 0.2420356 \\
+&= Var(e^{1-U})
+\end{align*}
+
+So,
+
+
+\begin{align*}
+Var(e^U + e^{1-U}) &= Var(e^U) + Var(e^{1-U}) + 2 \, Cov(e^U , e^{1-U}) \\
+&= (-\frac{1}{2}e^2 + 2e - \frac{3}{2}) + (-\frac{1}{2}e^2 + 2e - \frac{3}{2}) + 2(-e^2 + 3e - 1) \\
+&= -3 e^2 + 10e -5 \\
+&\approx 0.01564999
+\end{align*}
+
+
+Defining the antithetic variate estimator as $\hat \theta = \frac{1}{m} \sum_{i = 1}^{m/2} \,(e^{u_i} + e^{1-u_i})$, let
+
+
+\begin{align*}
+Var(\hat \theta) &= Var(\,\frac{1}{m} \sum_{i = 1}^{m/2} \,(e^{u_i} + e^{1-u_i})\,)\\
+&= \frac{1}{m^2} \, ( \frac{m}{2} ) \, Var(e^{U} + e^{1-U}) \\
+&= \frac{-3 e^2 + 10e -5}{2m} \\
+&\approx \frac{0.007824994}{m}
+\end{align*}
+
+
+## Simple Monte Carlo
+
+To show how efficient this estimator is, consider comparing the antithetic variate approach to the simple Monte Carlo estimator, say, $\hat {\theta'} = \frac{1}{m} \sum_{i = 1}^{m} \, e^{u_i}$. Then, $Var(\hat {\theta'})$ is found as follows:
+
+
+\begin{align*}
+Var(\hat {\theta'}) &= Var(\, \frac{1}{m} \sum_{i = 1}^{m} \, e^{u_i}\,) \\
+&= \frac{1}{m^2} \, (m) \, Var[e^U] \\
+&= \frac{-\frac{1}{2}e^2 + 2e - \frac{3}{2}}{m} \\
+&\approx \frac{0.2420356}{m}
+\end{align*}
+
+
+## Comparing Variances
+
+At a glance, the variance for $\hat \theta$ found via the antithetic approach is orders smaller than the variance for $\hat {\theta'}$ found by the simple Monte Carlo approach. As a final comparison, consider the reduction in variance:
+
+
+\begin{align*}
+\frac{Var(\hat {\theta'}) - Var(\hat {\theta})}{Var(\hat {\theta'})} &\approx \frac{\frac{0.2420356}{m} - \frac{0.007824994}{m}}{\frac{0.2420356}{m}} \\
+&= \frac{0.2342106}{0.2420356} \\
+&\approx 0.96767
+\end{align*}
+
+
+That is, there is an approximate $96.767$% reduction of variance when using the antithetic variate estimator as compared to the simple Monte Carlo estimator. 
+
+# 5) 
+
+Using R to simulate the estimates from part 4, let `theta.hat1` and `MC1` represent the simple Monte Carlo estimator, then `theta.hat2` and `MC2` represent the antithetic variate estimator for $\theta = \int_{0}^{1} e^x \ dx$:
+
+```{r antithetic}
+set.seed(5)
+m <- 1000
+
+# simple MC approach
+x <- runif(m)
+theta.hat1 <- mean(exp(x))
+theta.hat1
+
+# antithetic approach
+u <- runif(m/2)
+theta.hat2 <- mean((exp(u) + exp(1-u))/2)
+theta.hat2
+
+# computing the variances
+n <- 10000
+MC1 <- MC2 <- numeric(n)
+for (i in 1:n){
+  MC1[i] <- mean(exp(runif(m)))
+  u <- runif(m/2)
+  MC2[i] <- mean((exp(u) + exp(1-u))/2)
+}
+var(MC1)
+var(MC2)
+
+# proportion reduction in variance
+(var(MC1) - var(MC2)) / var(MC1)
+```
+
+The empirical estimate for the percent reduction in variance using the antithetic variate is approximately $96.761$%, which is awfully close to the theoretical estimate of $96.767$%. 

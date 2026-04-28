@@ -1,0 +1,159 @@
+---
+title: "Lab 1"
+author: "Emma Johnson"
+date: "2026-02-18"
+output: pdf_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+# 1)
+
+Let $\boldsymbol X = \begin{pmatrix} X_1\\ X_2\end{pmatrix} \sim N_2 (\boldsymbol\mu, \boldsymbol\Sigma)$ where $\boldsymbol\mu = \begin{pmatrix} 2\\ -3\end{pmatrix}$ and $\boldsymbol\Sigma = \begin{pmatrix} 6 & 2\\ 2 & 3\end{pmatrix}$.
+
+```{r given}
+d <- 2 # x dims
+Mu <- c(2, -3)
+Sigma <- matrix(c(6, 2, 2, 3), nrow = d)
+```
+
+## a)
+
+\begin{itemize}
+\item $Var(X_2) = \sigma^2_2 = 3$
+\item $E(X_1) = \mu_1 = 2$
+\item $Cov(X_2, X_1) = \sigma_{21} = 2 \ \ \ \ \ {\small(= Cov(X_1, X_2) = \sigma_{12})}$
+\item $\sigma_{X_1} = \sqrt{ \sigma^2_1} = \sqrt{6} \approx 2.44949$
+\end{itemize}
+
+## b)
+
+Using $\boldsymbol\Sigma = \boldsymbol P \boldsymbol\Lambda \boldsymbol P'$,
+
+```{r spectral decomp}
+eig <- eigen(Sigma)
+L <- diag(c(eig$values)) # Lambda _/\_
+L
+P <- eig$vectors
+P
+```
+
+We get $\boldsymbol\Sigma = \begin{pmatrix} -0.894 & 0.447\\ -0.447 & -0.894\end{pmatrix} \begin{pmatrix} 7 & 0\\ 0 & 2\end{pmatrix} \begin{pmatrix} -0.894 & -0.447\\ 0.447 & -0.894\end{pmatrix}$, rounded.
+
+## c)
+
+$tr(\boldsymbol\Sigma) = 9$, i.e. the sum of it's eigenvalues (7 and 2).
+
+## d)
+
+```{r sqrt Sigma}
+sqrt.Sigma <- P %*% sqrt(L) %*% t(P)
+sqrt.Sigma
+```
+
+$\boldsymbol\Sigma^{1/2} = \boldsymbol P \boldsymbol\Lambda^{1/2} \boldsymbol P' = \begin{pmatrix} 2.399 & 0.493\\ 0.493 & 1.661\end{pmatrix}$, rounded.
+
+## e)
+
+```{r generating X1 and X2}
+set.seed(5)
+n <- 1000
+Z <- matrix(rnorm(n*d), nrow = n)
+
+X <- Z %*% sqrt.Sigma
+X <- sweep(X, 2, Mu, "+")
+```
+
+```{r plotting X}
+par(mar = c(2,2,1,1)) # defines the margins of plot area
+plot(c(-10,10), c(-10,10), type = "n")
+points(X, pch = 19, cex = 0.5)
+library(ellipse)
+points(ellipse(Sigma, centre = Mu, level = 0.99), type = "l", lty = 1)
+```
+
+## for fun
+
+```{r part a sample comparison}
+# Var(X2) = 3
+var(X[,2])
+
+# E(X1) = 2
+mean(X[,1])
+
+# Cov(X1, X2) = 2
+cov(X[,1], X[,2])
+
+# St dev of X1 = ~2.44949
+sd(X[,1])
+```
+
+# 2)
+
+## a)
+
+```{r gamma}
+set.seed(5)
+n <- 1000
+idx <- sample(1:3, n, replace = T, prob = c(0.5, 0.2, 0.3))
+
+x <- numeric(n)
+x[idx == 1] <- rgamma(sum(idx == 1), shape = 2, scale = 3)
+x[idx == 2] <- rgamma(sum(idx == 2), shape = 6, scale = 1)
+x[idx == 3] <- rgamma(sum(idx == 3), shape = 3, scale = 2)
+
+hist(x, prob = T, breaks = 30); curve(0.5 * dgamma(x, 2, scale = 3)
+                                      + 0.2 * dgamma(x, 6, scale = 1)
+                                      + 0.3 * dgamma(x, 3, scale = 2),
+                                      from = 0, to = max(x), 
+                                      add = T, col = "red", lwd = 2)
+
+# or
+
+set.seed(5)
+n <- 1000
+
+y <- sample(1:3, n, replace = T, prob = c(0.5, 0.2, 0.3))
+
+x1 <- rgamma(n, shape = 2, scale = 3)
+x2 <- rgamma(n, shape = 6, scale = 1)
+x3 <- rgamma(n, shape = 3, scale = 2)
+
+g <- (y == 1) * x1 + (y == 2) * x2 + (y == 3) * x3
+
+hist(g, prob = T, breaks = 30); curve(0.5 * dgamma(x, 2, scale = 3)
+                                      + 0.2 * dgamma(x, 6, scale = 1)
+                                      + 0.3 * dgamma(x, 3, scale = 2),
+                                      from = 0, to = max(g), 
+                                      add = T, col = "red", lwd = 2)
+
+# or
+
+set.seed(5)
+n <- 1000
+
+alphas <- c(2, 6, 3)
+betas <- c(3, 1, 2)
+
+k <- sample(1:3, n, replace = T, prob = c(0.5, 0.2, 0.3))
+x <- rgamma(n, shape = alphas[k],  scale = betas[k])
+
+hist(x, prob = T, breaks = 30); curve(0.5 * dgamma(x, 2, scale = 3)
+                                      + 0.2 * dgamma(x, 6, scale = 1)
+                                      + 0.3 * dgamma(x, 3, scale = 2),
+                                      from = 0, to = max(x), 
+                                      add = T, col = "red", lwd = 2)
+```
+
+```{r ggplot}
+library(ggplot2)
+ggplot(as.data.frame(x), aes(x)) +
+  geom_histogram(aes(y = ..density..)) +
+  geom_density() +
+  theme_minimal()
+```
+
+
+

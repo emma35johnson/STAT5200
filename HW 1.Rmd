@@ -1,0 +1,234 @@
+---
+title: "HW 1"
+author: "Emma Johnson"
+date: "2/9/26"
+output: pdf_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+library(tinytex)
+```
+
+# 1) Estimating Pi
+
+## 1,000 observations
+
+When $n = 10^3$:
+
+```{r pi n 1000}
+set.seed(5)
+n <- 1000
+x <- runif(n)
+y <- runif(n)
+
+# Already bounded by x = 0 and y = 0 by construction in `runif`
+circ <- x^2 + y^2
+
+# Estimating pi
+sum(circ <= 1) / n # ~ pi/4
+4 * sum(circ <= 1) / n # ~ pi
+```
+
+With $n = 10^3$, the estimate for $\pi$ is approximately 3.156.
+
+## 100,000 observations
+
+Next, when $n = 10^6$:
+
+```{r n 1000000}
+set.seed(5)
+n <- 1000000
+x <- runif(n)
+y <- runif(n)
+
+# Already bounded by x = 0 and y = 0 by construction in `runif`
+circ <- x^2 + y^2
+
+# Estimating pi
+sum(circ <= 1) / n # ~ pi/4
+4 * sum(circ <= 1) / n # ~ pi
+```
+
+Increasing $n$ to $10^6$ results in an estimate for $\pi$ of 3.14116, which is closer to the true value.
+
+# 2) Pareto(2,2)
+
+## Deriving the Probability Inverse Transformation
+
+Given $F_X (x) = 1 - (\frac{b}{x})^a$ for $x \geq b > 0$, $a>0$,
+
+Let $u = F_X (X)$. Then,
+
+\begin{align}
+& u = 1 - (\frac{b}{x})^a \\
+\implies &(\frac{b}{x})^a = 1 - u \\
+\implies &\frac{b}{x} = (1 - u)^{1/a} \\
+\implies &x = b(1 - u)^{-1/a} \\
+\implies &F_X^{-1} (u) = b(1 - u)^{-1/a}, \hspace{10pt} 0 < u < 1
+\end{align}
+
+Or just $F_X^{-1} (U) = b(U)^{-1/a}$ since $(1 - U)$~UNIF(0,1). Note that the Pareto pdf is $f(x) = \frac{ab^a}{x^{a+1}}$, which will be used to draw the theoretical distribution curve over the histogram.
+
+## Generating a sample using the transformation
+
+```{r pareto sample}
+a <- 2
+b <- 2
+n <- 1000
+
+set.seed(5)
+u <- runif(n)
+
+x <- b*(u)^(-1/a)
+
+hist(x, prob = TRUE, xlim = c(b, 35), breaks = 60); curve(a*b^a/(x^(a+1)), from = b, 
+                                                          to = 35, add = TRUE, 
+                                                          col = "red", lwd = 2)
+```
+
+Overall, the sample seems to do a pretty good job. I chose $n = 10^3$, but a larger $n$ would likely improve results better aligned with the theoretical distribution.
+
+# 3) Cauchy
+
+## Deriving the CDF
+
+Given $f_X (x) = \frac{1}{\pi (1 + x^2)}$ for $-\infty < x < \infty$,
+
+\begin{align}
+F_X (x) =& 
+\int_{-\infty}^{x} \frac{1}{\pi (1 + t^2)} \,dt \\
+=& \frac{1}{\pi} \int_{-\infty}^{x} \frac{1}{1 + t^2} \,dt \\
+=& \frac{1}{\pi} [\text{tan}^{-1}(t) /_{-\infty}^x] \\
+=& \frac{1}{\pi} [\text{tan}^{-1}(x) - \lim_{t \to -\infty} \text{tan}^{-1}(t)] \\
+=& \frac{1}{\pi} [\text{tan}^{-1}(x) - (-\frac{\pi}{2})] \\
+=& \frac{1}{\pi} \text{tan}^{-1}(x) +\frac{1}{2} 
+\end{align}
+
+## Deriving the Probability Inverse Transformation
+
+Now let $u = F_X (X)$. Then,
+
+\begin{align}
+& u = \frac{1}{\pi} \text{tan}^{-1}(x) +\frac{1}{2} \\
+\implies &\text{tan}^{-1}(x) = \pi(u - \frac{1}{2}) \\
+\implies &\text{tan}(\text{tan}^{-1}(x)) = \text{tan}(\pi(u - \frac{1}{2})) \\
+\implies &x = \text{tan}(\pi(u - \frac{1}{2})) \\
+\implies &x = \text{tan}(\pi(u - \frac{1}{2})) \\
+\implies &F_X^{-1} (u) = \text{tan}(\pi(u - \frac{1}{2})), \hspace{10pt} 0 < u < 1
+\end{align}
+
+## Generating a sample using the transformation
+
+```{r cauchy sample}
+n <- 1000
+
+set.seed(5)
+u <- runif(n)
+
+x <- tan(pi*(u-0.5))
+
+hist(x, prob = TRUE, xlim = c(-200, 100), breaks = 60); curve(1/(pi*(1+x^2)), from = -200, 
+                                                              to = 100, add = TRUE, 
+                                                              col = "red", lwd = 2)
+```
+
+## Comparing quantiles
+
+The theoretical quantiles for $X$ are as follows:
+
+Let $F_X (q) = p$, where $p$ is some percentile with a corresponding x-value $q$ (quantile). Then, it follows that the theoretical quantile is given by $q = F_X^{-1} (p)$
+
+\begin{align}
+\implies q &= \text{tan}(\pi(p - \frac{1}{2}))
+\end{align}
+
+Then, in R:
+
+```{r cauchy theoretical quantiles}
+p <- seq(from = 0, to = 1, by = 0.1)
+
+theory.q <- tan(pi*(p-0.5))
+
+sample.q <- quantile(x, p)
+
+se <- sqrt(p*(1-p)/n/(1/(pi*(1+(theory.q)^2)))^2)
+
+round(rbind(theory.q, sample.q, se), 3)
+```
+
+The standard errors are small for the middle quantiles, but larger for the 10% and 90% values. Overall, they seem marginal.
+
+# 4) Discrete Random Variable
+
+## Probability Inverse Transformation
+
+For the given discrete random variable $X$, the decision rule for the inverse transform method is as follows:
+
+\begin{equation}
+x =
+\begin{cases}
+0, &  u \leq 0.2 \\
+1, & 0.2 < u \leq 0.3 \\
+2, & 0.3 < u \leq 0.6 \\
+3, & 0.6 < u \leq 0.7 \\
+4, & u \geq 0.7 \\
+\end{cases}
+\end{equation}
+
+## Generating a sample using the transformation
+
+```{r discrete X}
+n <- 1000
+
+set.seed(5)
+u <- runif(n)
+
+x <- as.integer(
+  dplyr::case_when(u <= 0.2 ~ 0,
+            u > 0.2 & u <= 0.3 ~ 1,
+            u > 0.3 & u <= 0.6 ~ 2,
+            u > 0.6 & u <= 0.7 ~ 3,
+            u > 0.7 ~ 4)
+  )
+
+# frequency table
+table(x)
+```
+
+## Comparing quantiles
+
+Now, to compare the empirical with the theoretical probabilities:
+
+```{r discrete comparison}
+theory.p <- c(0.2, 0.1, 0.3, 0.1, 0.3)
+
+rel.freq <- rbind((table(x)/n), theory.p)
+rownames(rel.freq)[1] <- "sample.p"
+
+# relative frequency table (columns indexed by x values)
+rel.freq
+```
+
+## Generating a sample using `sample()` and comparing quantiles
+
+Now, doing the same thing but with `sample()`,
+
+```{r `sample`}
+set.seed(5)
+x <- sample(0:4, size = n, replace = TRUE, prob = c(0.2, 0.1, 0.3, 0.1, 0.3))
+
+rel.freq <- rbind((table(x)/n), theory.p)
+rownames(rel.freq)[1] <- "sample.p"
+
+# relative frequency table (columns indexed by x values)
+rel.freq
+```
+
+Both the inverse transform method and the `sample()` method yield results close to the theoretical probabilities. You can imagine that increasing the sample size would yield even closer results by the CLT.
+
+
+
+
+
+

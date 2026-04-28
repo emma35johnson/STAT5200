@@ -1,0 +1,151 @@
+---
+title: "Lab 3"
+author: "Emma Johnson"
+date: "4/17/2026"
+output: pdf_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+This lab demonstrates the Bootstrap and Jackknife estimates for the parameter of interest, $\theta = \sqrt{\mu}$, using the sample mean as our estimator of the true mean, with $\hat \theta = \sqrt{\bar x}$. The sample data used is shown below, aliased `samp`.
+
+```{r samp}
+samp <- scan("C:/Users/emma3/Downloads/sample.txt")
+samp
+```
+
+
+# 1) Bootstrap Standard Error
+
+```{r boot st error}
+theta.hat <- sqrt(mean(samp))
+theta.hat
+
+B <- 1000 
+n <- length(samp) 
+theta.boot <- numeric(B)
+
+set.seed(5)
+for (b in 1:B) {
+  idx <- sample(1:n, size = n, replace = TRUE)
+  theta.boot[b] <- sqrt(mean(samp[idx]))
+}
+
+se.boot <- sd(theta.boot)
+se.boot
+```
+
+The estimated standard error of $\hat \theta$ associated with the bootstrap method using $B = 1000$ replicates is 0.4593442.
+
+# 2) Bootstrap Bias
+
+```{r boot bias}
+B <- 10000
+set.seed(5)
+for (b in 1:B) {
+  idx <- sample(1:n, size = n, replace = TRUE)
+  theta.boot[b] <- sqrt(mean(samp[idx]))
+}
+
+se.boot <- sd(theta.boot)
+
+# bias
+bias.boot <- mean(theta.boot) - theta.hat
+bias.boot
+
+abs(bias.boot) / se.boot # < 0.25
+```
+
+Now, increasing the number of replicates to $B = 10,000$, the bootstrap estimate of the bias associated with $\hat \theta$ is -0.03483214. Note that $|bias|/se = 0.07465291 < 0.25$, so it is not necessary to correct for bias, according to that criterion. 
+
+# 3) Jackknife Bias
+
+```{r jack bias}
+theta.jack <- numeric(n)
+for (i in 1:n) {
+  theta.jack[i] <- sqrt(mean(samp[-i]))
+}
+
+bias.jack <- (n-1)*(mean(theta.jack) - theta.hat)
+bias.jack
+```
+
+The jackknife estimate of bias of $\hat \theta$ is -0.04046489.
+
+# 4) Jackknife Standard Error
+
+```{r jack st error}
+se.jack <- sqrt((n-1)/n * sum((theta.jack - mean(theta.jack))^2))
+se.jack
+
+abs(bias.jack) / se.jack # < 0.25
+```
+
+Using jackknife, the estimate of the standard error of $\hat \theta$ is 0.4881183. Then, $|bias|/se = 0.08289976 < 0.25$. Once again, there is no need to correct for bias.
+
+# 5) Estimating the Median
+
+Now, let's consider estimating $\theta = median$, which is not a smooth function over the domain of the population. 
+
+## Bootstrap
+
+```{r boot median}
+theta.med <- median(samp)
+theta.med
+
+# estimating se
+B <- 1000 
+n <- length(samp) 
+theta.boot.med <- numeric(B)
+
+set.seed(5)
+for (b in 1:B) {
+  idx <- sample(1:n, size = n, replace = TRUE)
+  theta.boot.med[b] <- median(samp[idx])
+}
+
+se.boot.med <- sd(theta.boot.med)
+se.boot.med
+
+# bias
+B <- 10000
+set.seed(5)
+for (b in 1:B) {
+  idx <- sample(1:n, size = n, replace = TRUE)
+  theta.boot.med[b] <- median(samp[idx])
+}
+
+se.boot.med <- sd(theta.boot.med)
+
+bias.boot.med <- mean(theta.boot.med) - theta.med
+bias.boot.med
+
+abs(bias.boot.med) / se.boot.med # < 0.25
+```
+
+For the bootstrap estimate of the median, the estimated standard error is 1.789451 and the bias of the estimator is 0.1376893. Then, $|bias|/se = 0.07802905 < 0.25$, so there is no need to correct for bias.
+
+## Jackknife
+
+```{r jack median}
+# bias
+theta.jack.med <- numeric(n)
+for (i in 1:n) {
+  theta.jack.med[i] <- median(samp[-i])
+}
+
+bias.jack.med <- (n-1)*(mean(theta.jack.med) - theta.med)
+bias.jack.med
+
+# se
+se.jack.med <- sqrt((n-1)/n * sum((theta.jack.med - mean(theta.jack.med))^2))
+se.jack.med
+
+abs(bias.jack.med) / se.jack.med # 0?
+```
+
+Using the jackknife method, it appears that the estimator is unbiased, since the resulting bias equals zero. The estimated standard error is 0.8124907, which is lower than the bootstrap method's estimate. 
+
+However, it is important to note that the jackknife method should not be used to estimate this statistic, as the median is not a smooth function.
