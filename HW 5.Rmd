@@ -27,9 +27,9 @@ boot.obj <- boot(ac, statistic = function(ac, idx){1/mean(ac[idx])}, R = 10000)
 boot.obj
 ```
 The original estimate of the hazard rate is $\hat\lambda = 0.00925212$. 
-Based on the bootstrap results, the estimated bias is 0.001353366 and the estimated standard error is 0.004280941. 
+Based on the bootstrap results, the estimated bias is 0.001353366 and the estimated standard error is 0.004280941.
 This indicates that the bootstrap estimates are slightly larger than the original estimate on average, with a moderate amount of sampling variability relative to the size of the estimate.
-
+According to the $|bias|/se \leq 0.25$ criterion, it would be wise to correct this estimate for bias since $|bias(\hat\lambda)|/se(\hat\lambda) = 0.3161375 > 0.25$.
 
 # 2)
 
@@ -103,9 +103,8 @@ print(ci)
 
 ```
 
-The resulting bootstrap $t$ confidence interval estimate for the correlation parameter $R$ is $[-0.2599840, 0.9682271]$ at the 95% confidence level. 
+The resulting bootstrap $t$ confidence interval estimate for the correlation parameter $R$ is $[-0.2599840, 0.9682271]$ with 95% confidence. 
 Since this interval includes zero, the interval does not provide strong evidence of a nonzero correlation between LSAT and GPA scores for the law schools in the data.
-
 
 # 4)
 
@@ -171,7 +170,8 @@ boot.obj
 
 The resulting sample estimate is $\hat\theta = 0.619115$. 
 The bootstrap estimate of bias is 0.001599229, and the bootstrap estimate of standard error is 0.04680927. 
-This suggests that the estimated proportion of variance explained by the first principal component is about 61.9%, with a relatively small estimated bootstrap bias.
+There is no need to correct for bias since $|bias(\hat\theta)|/se(\hat\theta) = 0.03416479 \leq 0.25$.
+Further, this suggests that the estimated proportion of variance explained by the first principal component is about 61.9%, with a relatively small estimated bootstrap bias.
 
 # 6)
 
@@ -182,8 +182,7 @@ set.seed(5)
 boot.ci(boot.obj, type = c("perc", "bca"))
 ```
 
-# FIX below
-The 95% percentile confidence interval for *$\theta$ OR $\hat\theta$* is $(0.5248, 0.7067)$, while the 95% BCa confidence interval is $(0.5198, 0.7037)$. 
+The 95% percentile confidence interval for $\theta$ is $(0.5248, 0.7067)$, while the 95% BCa confidence interval is $(0.5198, 0.7037)$. 
 These intervals are very similar, which suggests that the percentile and BCa methods give nearly the same conclusion for this parameter. 
 Based on these intervals, the first principal component appears to explain roughly 52% to 71% of the total variance in the five test scores.
 
